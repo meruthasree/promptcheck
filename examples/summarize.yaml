@@ -1,6 +1,7 @@
 prompt: "Summarize this in one sentence: {text}"
 models:
   - fake
+  - ollama:llama3.2
 cases:
   - name: short summary
     vars:
