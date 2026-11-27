@@ -8,6 +8,12 @@ Write test cases in YAML, run them against a model, and get PASS/FAIL results.
 
     promptcheck run examples/summarizer.yaml
 
+ ## Example
+
+A prompt that passes only 2 out of 5 runs. A single run would have hidden this.
+
+![PromptCheck catching a flaky prompt](docs/flaky-demo.png)
+
 ## Supported checks
 
 - contains / not_contains

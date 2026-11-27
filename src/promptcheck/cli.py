@@ -12,8 +12,8 @@ def main():
 
 
 @app.command()
-def run(file: str):
-    """Run all test cases in FILE."""
+def run(file: str, show: bool = False):
+    """Run all test cases in FILE. Use --show to print model outputs."""
     suite = load_suite(file)
     results = run_suite(suite)
 
@@ -23,6 +23,9 @@ def run(file: str):
 
         failed = {}
         for run_result in r["runs"]:
+            if show:
+                words = len(run_result["output"].split())
+                print(f"    output ({words} words): {run_result['output'].strip()}")
             if run_result["error"]:
                 key = f"error: {run_result['error']}"
                 failed[key] = failed.get(key, 0) + 1
