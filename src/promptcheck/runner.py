@@ -1,4 +1,6 @@
+import asyncio
 import time
+
 
 from promptcheck.checks import run_check
 from promptcheck.providers import call_model
@@ -33,16 +35,28 @@ def run_case(template, case, model):
         "passed": passed,
     }
 
-
-def run_suite(suite):
+async def run_suite_async(suite, concurrency=1):
     repeat = suite.get("repeat", 1)
-    results = []
+    semaphore = asyncio.Semaphore(concurrency)
+
+    async def limited(case, model):
+        async with semaphore:
+            return await asyncio.to_thread(run_case, suite["prompt"], case, model)
+
+    jobs = []
     for model in suite["models"]:
         for case in suite["cases"]:
-            runs = []
             for _ in range(repeat):
-                runs.append(run_case(suite["prompt"], case, model))
+                jobs.append((model, case))
 
+    outputs = await asyncio.gather(*(limited(case, model) for model, case in jobs))
+
+    results = []
+    position = 0
+    for model in suite["models"]:
+        for case in suite["cases"]:
+            runs = outputs[position:position + repeat]
+            position += repeat
             passes = sum(1 for r in runs if r["passed"])
             results.append({
                 "case": case["name"],
@@ -54,3 +68,7 @@ def run_suite(suite):
                 "avg_latency": sum(r["latency"] for r in runs) / repeat,
             })
     return results
+
+
+def run_suite(suite, concurrency=1):
+    return asyncio.run(run_suite_async(suite, concurrency))

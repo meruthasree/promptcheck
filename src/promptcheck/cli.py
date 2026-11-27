@@ -1,3 +1,5 @@
+import time
+
 import typer
 
 from promptcheck.loader import load_suite
@@ -12,10 +14,13 @@ def main():
 
 
 @app.command()
-def run(file: str, show: bool = False):
+def run(file: str, show: bool = False, concurrency: int = 1):
     """Run all test cases in FILE. Use --show to print model outputs."""
     suite = load_suite(file)
-    results = run_suite(suite)
+
+    start = time.perf_counter()
+    results = run_suite(suite, concurrency)
+    total = time.perf_counter() - start
 
     for r in results:
         rate = f"{r['passes']}/{r['total']} ({r['pass_rate']:.0%})"
@@ -38,6 +43,7 @@ def run(file: str, show: bool = False):
 
     perfect = sum(1 for r in results if r["passes"] == r["total"])
     print(f"\nFully passing: {perfect}/{len(results)}")
+    print(f"Total time: {total:.1f}s (concurrency {concurrency})")
 
     if perfect < len(results):
         raise typer.Exit(code=1)
