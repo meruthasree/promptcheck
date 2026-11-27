@@ -1,2 +1,0 @@
-[console_scripts]
-promptcheck = promptcheck.cli:app

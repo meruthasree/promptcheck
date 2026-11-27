@@ -1,7 +1,0 @@
-pyyaml
-typer
-httpx
-
-[dev]
-pytest
-ruff

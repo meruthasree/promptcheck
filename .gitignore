@@ -2,3 +2,4 @@
 __pycache__/
 *.pyc
 .promptcheck_cache/
+*.egg-info/
