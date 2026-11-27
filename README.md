@@ -24,3 +24,14 @@ A prompt that passes only 2 out of 5 runs. A single run would have hidden this.
 ## Status
 
 Work in progress. Next: real model providers, repeat runs, caching.
+
+## Performance
+
+Benchmark: 20 model calls (10 repeats x 2 models), llama3.2 via Ollama on a 16 GB laptop.
+
+| Concurrency | Total time |
+|---|---|
+| 1 | 39.8s |
+| 4 | 19.8s |
+
+About 2x faster with `--concurrency 4`.
