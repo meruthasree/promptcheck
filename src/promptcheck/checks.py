@@ -20,3 +20,19 @@ def is_json(output, value=None):
         return True
     except json.JSONDecodeError:
         return False
+
+CHECKS = {
+    "contains": contains,
+    "not_contains": not_contains,
+    "max_words": max_words,
+    "regex": regex,
+    "is_json": is_json,
+}
+
+
+def run_check(output, check):
+    kind = check["type"]
+    if kind not in CHECKS:
+        raise ValueError(f"Unknown check type: {kind}")
+    passed = CHECKS[kind](output, check.get("value"))
+    return {"type": kind, "value": check.get("value"), "passed": passed}
