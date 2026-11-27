@@ -1,0 +1,14 @@
+prompt: "Summarize this in one sentence: {text}"
+models:
+  - fake
+cases:
+  - name: short summary
+    vars:
+      text: "Python is a popular language used for web, data, and AI."
+    checks:
+      - type: contains
+        value: "Python"
+      - type: max_words
+        value: 25
+      - type: not_contains
+        value: "I think"
