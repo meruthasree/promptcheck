@@ -35,8 +35,22 @@ def run_case(template, case, model):
 
 
 def run_suite(suite):
+    repeat = suite.get("repeat", 1)
     results = []
     for model in suite["models"]:
         for case in suite["cases"]:
-            results.append(run_case(suite["prompt"], case, model))
+            runs = []
+            for _ in range(repeat):
+                runs.append(run_case(suite["prompt"], case, model))
+
+            passes = sum(1 for r in runs if r["passed"])
+            results.append({
+                "case": case["name"],
+                "model": model,
+                "runs": runs,
+                "passes": passes,
+                "total": repeat,
+                "pass_rate": passes / repeat,
+                "avg_latency": sum(r["latency"] for r in runs) / repeat,
+            })
     return results

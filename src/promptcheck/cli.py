@@ -18,16 +18,23 @@ def run(file: str):
     results = run_suite(suite)
 
     for r in results:
-        status = "PASS" if r["passed"] else "FAIL"
-        print(f"{r['case']:<25} {r['model']:<18} {status}  {r['latency']:.2f}s")
-        if r["error"]:
-            print(f"    error: {r['error']}")
-        for c in r["checks"]:
-            if not c["passed"]:
-                print(f"    failed check: {c['type']} ({c['value']})")
+        rate = f"{r['passes']}/{r['total']} ({r['pass_rate']:.0%})"
+        print(f"{r['case']:<22} {r['model']:<18} {rate:<14} {r['avg_latency']:.2f}s")
 
-    passed = sum(1 for r in results if r["passed"])
-    print(f"\nPass rate: {passed}/{len(results)}")
+        failed = {}
+        for run_result in r["runs"]:
+            if run_result["error"]:
+                key = f"error: {run_result['error']}"
+                failed[key] = failed.get(key, 0) + 1
+            for c in run_result["checks"]:
+                if not c["passed"]:
+                    key = f"{c['type']} ({c['value']})"
+                    failed[key] = failed.get(key, 0) + 1
+        for key, count in failed.items():
+            print(f"    failed {count}x: {key}")
 
-    if passed < len(results):
+    perfect = sum(1 for r in results if r["passes"] == r["total"])
+    print(f"\nFully passing: {perfect}/{len(results)}")
+
+    if perfect < len(results):
         raise typer.Exit(code=1)
