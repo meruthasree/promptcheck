@@ -1,3 +1,4 @@
+![CI](https://github.com/meruthasree/promptcheck/actions/workflows/ci.yml/badge.svg)
 # PromptCheck
 
 A command-line tool that regression-tests LLM prompts.
