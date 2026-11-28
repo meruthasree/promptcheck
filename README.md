@@ -44,3 +44,9 @@ About 2x faster with `--concurrency 4`.
 | Rerun, unchanged tests | 0.1s | 10/10 |
 
 Use `--no-cache` to re-sample the model.
+
+## Blocks bad prompt changes in CI
+
+A pull request that makes a prompt fail its rules is rejected automatically.
+
+![Pull request blocked by PromptCheck](docs/pr-blocked.png)
