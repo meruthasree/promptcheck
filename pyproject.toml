@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Regression-test your LLM prompts"
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = ["pyyaml", "typer", "httpx"]
+dependencies = ["pyyaml", "typer", "httpx", "fastapi", "uvicorn"]
 
 [project.optional-dependencies]
 dev = ["pytest", "ruff"]
@@ -18,3 +18,5 @@ promptcheck = "promptcheck.cli:app"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+[tool.setuptools.package-data]
+promptcheck = ["index.html"]
