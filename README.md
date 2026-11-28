@@ -35,3 +35,12 @@ Benchmark: 20 model calls (10 repeats x 2 models), llama3.2 via Ollama on a 16 G
 | 4 | 19.8s |
 
 About 2x faster with `--concurrency 4`.
+
+### Caching
+
+| Run | Total time | Cache hits |
+|---|---|---|
+| Fresh (`--no-cache`) | 15.8s | 0/10 |
+| Rerun, unchanged tests | 0.1s | 10/10 |
+
+Use `--no-cache` to re-sample the model.
