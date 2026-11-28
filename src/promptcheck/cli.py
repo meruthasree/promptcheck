@@ -1,7 +1,9 @@
 import time
+from typing import Optional
 
 import typer
 
+from promptcheck.baseline import find_regressions, load_baseline, save_baseline
 from promptcheck.loader import load_suite
 from promptcheck.runner import run_suite
 
@@ -19,6 +21,9 @@ def run(
     show: bool = False,
     concurrency: int = 1,
     no_cache: bool = False,
+    save_baseline_to: Optional[str] = typer.Option(None, "--save-baseline"),
+    baseline: Optional[str] = typer.Option(None, "--baseline"),
+    tolerance: float = 0.0,
 ):
     """Run all test cases in FILE. Use --show to print model outputs."""
     suite = load_suite(file)
@@ -53,6 +58,20 @@ def run(
     print(f"\nFully passing: {perfect}/{len(results)}")
     print(f"Cache hits: {hits}/{len(all_runs)}")
     print(f"Total time: {total:.1f}s (concurrency {concurrency})")
+
+    if save_baseline_to:
+        save_baseline(results, save_baseline_to)
+        print(f"Baseline saved to {save_baseline_to}")
+
+    if baseline:
+        regressions = find_regressions(results, load_baseline(baseline), tolerance)
+        if regressions:
+            print("\nREGRESSIONS vs baseline:")
+            for key, old, new in regressions:
+                print(f"  {key}: {old:.0%} -> {new:.0%}")
+            raise typer.Exit(code=1)
+        print("\nNo regressions vs baseline.")
+        return
 
     if perfect < len(results):
         raise typer.Exit(code=1)
