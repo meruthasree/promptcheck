@@ -111,3 +111,8 @@ Measured with llama3.2 through Ollama on a 16 GB laptop.
 ```
 pytest
 ```
+## Web interface
+
+Run `uvicorn promptcheck.server:app` and open http://localhost:8000
+
+![PromptCheck web interface](docs/web-demo.png)

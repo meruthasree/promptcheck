@@ -136,4 +136,189 @@
 
   .result { margin-bottom: 16px; }
   .result-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .result-top h3 { margin: 0; font-size: 17px; font-weight:
+  .result-top h3 { margin: 0; font-size: 17px; font-weight: 600; }
+  .chip {
+    font-size: 12px; font-weight: 600; padding: 4px 11px; border-radius: 999px;
+    background: var(--blush); color: var(--plum);
+  }
+  .pill { margin-left: auto; font-size: 13px; font-weight: 600; padding: 5px 13px; border-radius: 999px; }
+  .pill.good { background: var(--good-bg); color: var(--good); }
+  .pill.mid { background: var(--mid-bg); color: var(--mid); }
+  .pill.bad { background: var(--bad-bg); color: var(--bad); }
+
+  .bar { height: 10px; background: var(--line); border-radius: 999px; overflow: hidden; margin: 16px 0 10px; }
+  .bar span { display: block; height: 100%; border-radius: 999px; transition: width .6s ease; }
+  .bar .good { background: var(--good); }
+  .bar .mid { background: var(--mid); }
+  .bar .bad { background: var(--bad); }
+
+  .meta { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--muted); }
+  .fails { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .fail {
+    font-size: 12.5px; padding: 4px 11px; border-radius: 999px;
+    background: var(--bad-bg); color: var(--bad);
+  }
+
+  details { margin-top: 14px; }
+  summary { cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--plum); }
+  .answer {
+    margin-top: 8px; padding: 10px 14px; border-radius: 12px; font-size: 13.5px;
+    background: var(--code-bg); border: 1px solid var(--line); white-space: pre-wrap;
+  }
+  .answer small { display: block; color: var(--muted); margin-bottom: 2px; }
+
+  footer { margin-top: 56px; text-align: center; font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <nav>
+    <div class="logo">&#10022;</div>
+    <div class="brand">PromptCheck</div>
+    <div class="badge">v0.1</div>
+  </nav>
+
+  <section class="hero">
+    <h1>Know if your prompt got <em>better</em> or worse.</h1>
+    <p>Write your rules once. PromptCheck runs every test several times and shows you how reliable your prompt really is, so you see the pattern, not luck.</p>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Your test file</h2>
+      <span class="hint">YAML &middot; Tab inserts two spaces &middot; Ctrl+Enter runs</span>
+    </div>
+<textarea id="yaml" spellcheck="false">prompt: "Summarize this in one sentence: {text}"
+repeat: 5
+models:
+  - fake
+  - ollama:llama3.2
+cases:
+  - name: short summary
+    vars:
+      text: "Python is a popular language used for web, data, and AI."
+    checks:
+      - type: contains
+        value: "Python"
+      - type: max_words
+        value: 25
+      - type: not_contains
+        value: "I think"
+</textarea>
+
+    <div class="controls">
+      <label class="field">Concurrency <input id="conc" type="number" min="1" max="16" value="4"></label>
+      <label class="field"><input id="nocache" type="checkbox"> Fresh answers (no cache)</label>
+      <button class="run" id="run" onclick="runTests()"><span class="spinner"></span><span id="runlabel">Run tests</span></button>
+    </div>
+    <div id="status"></div>
+    <div id="error"></div>
+  </section>
+
+  <section id="results"></section>
+
+  <footer>Built with Python, FastAPI and a lot of patience.</footer>
+</div>
+
+<script>
+function esc(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+const box = document.getElementById("yaml");
+box.addEventListener("keydown", function (e) {
+  if (e.key === "Tab") {
+    e.preventDefault();
+    const s = box.selectionStart;
+    box.value = box.value.slice(0, s) + "  " + box.value.slice(box.selectionEnd);
+    box.selectionStart = box.selectionEnd = s + 2;
+  }
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+    e.preventDefault();
+    runTests();
+  }
+});
+
+function levelOf(pct) {
+  return pct === 100 ? "good" : pct === 0 ? "bad" : "mid";
+}
+function labelOf(pct) {
+  return pct === 100 ? "Reliable" : pct === 0 ? "Failing" : "Flaky";
+}
+
+async function runTests() {
+  const btn = document.getElementById("run");
+  const status = document.getElementById("status");
+  const err = document.getElementById("error");
+  const out = document.getElementById("results");
+  err.style.display = "none";
+  out.innerHTML = "";
+  btn.disabled = true;
+  document.getElementById("runlabel").textContent = "Running";
+  status.textContent = "Running your tests. A real model can take a little while.";
+  const started = performance.now();
+
+  try {
+    const res = await fetch("/run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        yaml_text: box.value,
+        concurrency: parseInt(document.getElementById("conc").value) || 1,
+        no_cache: document.getElementById("nocache").checked,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      err.textContent = data.detail || "Something went wrong.";
+      err.style.display = "block";
+      status.textContent = "";
+      return;
+    }
+
+    const rows = data.results;
+    const seconds = ((performance.now() - started) / 1000).toFixed(1);
+    const passes = rows.reduce((a, r) => a + r.passes, 0);
+    const total = rows.reduce((a, r) => a + r.total, 0);
+    const overall = total ? Math.round((passes / total) * 100) : 0;
+    const flaky = rows.filter(r => r.pass_rate > 0 && r.pass_rate < 1).length;
+
+    let html = '<div class="tiles">'
+      + '<div class="tile"><div class="label">Overall pass rate</div><div class="value">' + overall + '%</div><div class="note">' + passes + ' of ' + total + ' runs passed</div></div>'
+      + '<div class="tile"><div class="label">Flaky cases</div><div class="value">' + flaky + '</div><div class="note">pass sometimes, fail sometimes</div></div>'
+      + '<div class="tile"><div class="label">Total time</div><div class="value">' + seconds + 's</div><div class="note">' + rows.length + ' case and model pairs</div></div>'
+      + '</div>';
+
+    for (const r of rows) {
+      const pct = Math.round(r.pass_rate * 100);
+      const lvl = levelOf(pct);
+      const fails = Object.entries(r.failed)
+        .map(([k, v]) => '<span class="fail">' + esc(k) + ' &middot; ' + v + 'x</span>').join("");
+      const answers = r.outputs.map((o, i) =>
+        '<div class="answer"><small>Run ' + (i + 1) + ' &middot; ' + o.trim().split(/\s+/).filter(Boolean).length + ' words</small>' + esc(o.trim()) + '</div>'
+      ).join("");
+
+      html += '<div class="card result">'
+        + '<div class="result-top"><h3>' + esc(r.case) + '</h3><span class="chip">' + esc(r.model) + '</span>'
+        + '<span class="pill ' + lvl + '">' + labelOf(pct) + ' &middot; ' + r.passes + '/' + r.total + '</span></div>'
+        + '<div class="bar"><span class="' + lvl + '" style="width:' + pct + '%"></span></div>'
+        + '<div class="meta"><span>' + pct + '% pass rate</span><span>' + r.avg_latency.toFixed(2) + 's average per call</span></div>'
+        + (fails ? '<div class="fails">' + fails + '</div>' : '')
+        + '<details><summary>Show answers</summary>' + answers + '</details>'
+        + '</div>';
+    }
+    out.innerHTML = html;
+    status.textContent = "Finished in " + seconds + "s.";
+  } catch (e) {
+    err.textContent = "Request failed: " + e;
+    err.style.display = "block";
+    status.textContent = "";
+  } finally {
+    btn.disabled = false;
+    document.getElementById("runlabel").textContent = "Run tests";
+  }
+}
+</script>
+</body>
+</html>
