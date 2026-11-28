@@ -10,6 +10,6 @@ cases:
       - type: contains
         value: "Python"
       - type: max_words
-        value: 25
+        value: 5
       - type: not_contains
         value: "I think"
