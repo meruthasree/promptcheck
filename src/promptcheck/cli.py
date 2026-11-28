@@ -1,4 +1,6 @@
 import time
+import webbrowser
+
 from typing import Optional
 
 import typer
@@ -75,3 +77,12 @@ def run(
 
     if perfect < len(results):
         raise typer.Exit(code=1)
+
+@app.command()
+def serve(port: int = 8000, no_browser: bool = False):
+    """Start the web interface."""
+    import uvicorn
+
+    if not no_browser:
+        webbrowser.open(f"http://localhost:{port}")
+    uvicorn.run("promptcheck.server:app", port=port)

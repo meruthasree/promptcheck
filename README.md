@@ -116,3 +116,5 @@ pytest
 Run `uvicorn promptcheck.server:app` and open http://localhost:8000
 
 ![PromptCheck web interface](docs/web-demo.png)
+
+Run `promptcheck serve` and the app opens at http://localhost:8000
