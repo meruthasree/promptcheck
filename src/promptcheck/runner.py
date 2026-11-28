@@ -1,21 +1,30 @@
 import asyncio
 import time
 
-
+from promptcheck.cache import load_cached, make_key, save_cached
 from promptcheck.checks import run_check
 from promptcheck.providers import call_model
 
 
-def run_case(template, case, model):
+def run_case(template, case, model, run_number=0, use_cache=True):
     prompt = template.format(**case.get("vars", {}))
 
+    key = make_key(model, prompt, run_number)
+    cached = load_cached(key) if use_cache else None
+
     start = time.perf_counter()
-    try:
-        output = call_model(model, prompt)
-        error = None
-    except Exception as e:
-        output = ""
-        error = str(e)
+    if cached is not None:
+        output, error, was_cached = cached, None, True
+    else:
+        was_cached = False
+        try:
+            output = call_model(model, prompt)
+            error = None
+            if use_cache:
+                save_cached(key, output)
+        except Exception as e:
+            output = ""
+            error = str(e)
     latency = time.perf_counter() - start
 
     checks = []
@@ -33,23 +42,29 @@ def run_case(template, case, model):
         "checks": checks,
         "error": error,
         "passed": passed,
+        "cached": was_cached,
     }
 
-async def run_suite_async(suite, concurrency=1):
+
+async def run_suite_async(suite, concurrency=1, use_cache=True):
     repeat = suite.get("repeat", 1)
     semaphore = asyncio.Semaphore(concurrency)
 
-    async def limited(case, model):
+    async def limited(case, model, run_number):
         async with semaphore:
-            return await asyncio.to_thread(run_case, suite["prompt"], case, model)
+            return await asyncio.to_thread(
+                run_case, suite["prompt"], case, model, run_number, use_cache
+            )
 
     jobs = []
     for model in suite["models"]:
         for case in suite["cases"]:
-            for _ in range(repeat):
-                jobs.append((model, case))
+            for run_number in range(repeat):
+                jobs.append((model, case, run_number))
 
-    outputs = await asyncio.gather(*(limited(case, model) for model, case in jobs))
+    outputs = await asyncio.gather(
+        *(limited(case, model, n) for model, case, n in jobs)
+    )
 
     results = []
     position = 0
@@ -70,5 +85,5 @@ async def run_suite_async(suite, concurrency=1):
     return results
 
 
-def run_suite(suite, concurrency=1):
-    return asyncio.run(run_suite_async(suite, concurrency))
+def run_suite(suite, concurrency=1, use_cache=True):
+    return asyncio.run(run_suite_async(suite, concurrency, use_cache))

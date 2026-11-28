@@ -14,12 +14,17 @@ def main():
 
 
 @app.command()
-def run(file: str, show: bool = False, concurrency: int = 1):
+def run(
+    file: str,
+    show: bool = False,
+    concurrency: int = 1,
+    no_cache: bool = False,
+):
     """Run all test cases in FILE. Use --show to print model outputs."""
     suite = load_suite(file)
 
     start = time.perf_counter()
-    results = run_suite(suite, concurrency)
+    results = run_suite(suite, concurrency, use_cache=not no_cache)
     total = time.perf_counter() - start
 
     for r in results:
@@ -42,7 +47,11 @@ def run(file: str, show: bool = False, concurrency: int = 1):
             print(f"    failed {count}x: {key}")
 
     perfect = sum(1 for r in results if r["passes"] == r["total"])
+    all_runs = [x for r in results for x in r["runs"]]
+    hits = sum(1 for x in all_runs if x["cached"])
+
     print(f"\nFully passing: {perfect}/{len(results)}")
+    print(f"Cache hits: {hits}/{len(all_runs)}")
     print(f"Total time: {total:.1f}s (concurrency {concurrency})")
 
     if perfect < len(results):
